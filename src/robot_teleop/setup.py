@@ -4,7 +4,7 @@ package_name = 'robot_teleop'
 
 setup(
     name=package_name,
-    version='0.0.0',
+    version='0.0.1',
     packages=find_packages(exclude=['test']),
     data_files=[
         ('share/ament_index/resource_index/packages',
@@ -13,17 +13,13 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='pranavm',
-    maintainer_email='pranavm@todo.todo',
-    description='TODO: Package description',
-    license='TODO: License declaration',
-    extras_require={
-        'test': [
-            'pytest',
-        ],
-    },
+    maintainer='you',
+    maintainer_email='you@email.com',
+    description='Keyboard teleop for surveillance robot',
+    license='MIT',
     entry_points={
         'console_scripts': [
+            'keyboard_teleop = robot_teleop.keyboard_teleop:main',
         ],
     },
 )
