@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Surveillance Robot Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/roslib@1/build/roslib.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0a0a0a;
+      color: #00ff88;
+      font-family: 'Courier New', monospace;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #111;
+      border-bottom: 1px solid #00ff8844;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header h1 { font-size: 1.1rem; letter-spacing: 3px; color: #00ff88; }
+
+    #status-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #ff3333;
+      display: inline-block;
+      margin-right: 8px;
+      animation: blink 1s infinite;
+    }
+    #status-dot.connected { background: #00ff88; animation: none; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+    main {
+      display: flex;
+      flex: 1;
+      gap: 16px;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    #feed-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #feed-label {
+      font-size: 0.7rem;
+      letter-spacing: 2px;
+      color: #00ff8888;
+    }
+
+    #camera-feed {
+      flex: 1;
+      background: #000;
+      border: 1px solid #00ff8833;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #camera-feed img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    #rec-badge {
+      position: absolute;
+      top: 12px; right: 12px;
+      background: #ff0000cc;
+      color: white;
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 3px;
+      letter-spacing: 2px;
+    }
+
+    #side-panel {
+      width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-box {
+      background: #111;
+      border: 1px solid #00ff8822;
+      border-radius: 6px;
+      padding: 14px;
+    }
+
+    .panel-box h3 {
+      font-size: 0.65rem;
+      letter-spacing: 2px;
+      color: #00ff8866;
+      margin-bottom: 12px;
+    }
+
+    /* D-pad controls */
+    #dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 6px;
+      width: 150px;
+      margin: 0 auto;
+    }
+
+    .dpad-btn {
+      background: #1a1a1a;
+      border: 1px solid #00ff8844;
+      color: #00ff88;
+      font-size: 1.1rem;
+      padding: 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      text-align: center;
+      user-select: none;
+      transition: background 0.1s;
+    }
+
+    .dpad-btn:active, .dpad-btn.pressed {
+      background: #00ff8822;
+      border-color: #00ff88;
+    }
+
+    .dpad-empty { visibility: hidden; }
+
+    /* Speed slider */
+    #speed-val {
+      color: #00ff88;
+      font-size: 0.85rem;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    input[type=range] {
+      width: 100%;
+      accent-color: #00ff88;
+    }
+
+    /* Telemetry */
+    .telem-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      margin-bottom: 6px;
+      color: #aaa;
+    }
+    .telem-row span:last-child { color: #00ff88; }
+
+    footer {
+      background: #111;
+      border-top: 1px solid #00ff8822;
+      padding: 6px 24px;
+      font-size: 0.65rem;
+      color: #00ff8844;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⬡ SURVEILLANCE ROBOT</h1>
+  <div>
+    <span id="status-dot"></span>
+    <span id="status-text">DISCONNECTED</span>
+  </div>
+</header>
+
+<main>
+  <div id="feed-panel">
+    <div id="feed-label">● LIVE CAMERA FEED — /camera/image_raw</div>
+    <div id="camera-feed">
+      <img id="feed-img" src="" alt="Waiting for feed..."/>
+      <div id="rec-badge">● REC</div>
+    </div>
+  </div>
+
+  <div id="side-panel">
+
+    <div class="panel-box">
+      <h3>DRIVE CONTROLS</h3>
+      <div id="dpad">
+        <div class="dpad-empty"></div>
+        <div class="dpad-btn" id="btn-fwd"   data-l="1" data-a="0">▲</div>
+        <div class="dpad-empty"></div>
+        <div class="dpad-btn" id="btn-left"  data-l="0" data-a="1">◀</div>
+        <div class="dpad-btn" id="btn-stop"  data-l="0" data-a="0">■</div>
+        <div class="dpad-btn" id="btn-right" data-l="0" data-a="-1">▶</div>
+        <div class="dpad-empty"></div>
+        <div class="dpad-btn" id="btn-back"  data-l="-1" data-a="0">▼</div>
+        <div class="dpad-empty"></div>
+      </div>
+      <br/>
+      <div id="speed-val">Speed: 0.30 m/s</div>
+      <input type="range" id="speed-slider" min="0.1" max="1.0" step="0.05" value="0.3"/>
+    </div>
+
+    <div class="panel-box">
+      <h3>TELEMETRY</h3>
+      <div class="telem-row"><span>POS X</span><span id="telem-x">—</span></div>
+      <div class="telem-row"><span>POS Y</span><span id="telem-y">—</span></div>
+      <div class="telem-row"><span>LIN VEL</span><span id="telem-lv">—</span></div>
+      <div class="telem-row"><span>ANG VEL</span><span id="telem-av">—</span></div>
+    </div>
+
+    <div class="panel-box">
+      <h3>KEYBOARD</h3>
+      <div class="telem-row"><span>W / S</span><span>Forward / Back</span></div>
+      <div class="telem-row"><span>A / D</span><span>Turn</span></div>
+      <div class="telem-row"><span>SPACE</span><span>Stop</span></div>
+    </div>
+
+  </div>
+</main>
+
+<footer>ROS 2 JAZZY — GAZEBO HARMONIC — SURVEILLANCE SIM v1.0</footer>
+
+<script>
+  const WS_URL = 'ws://localhost:9090';
+  const IMG_URL = 'http://localhost:8080/stream?topic=/camera/image_raw&type=ros_compressed';
+
+  // Camera feed via web_video_server
+  const feedImg = document.getElementById('feed-img');
+  feedImg.src = IMG_URL;
+  feedImg.onerror = () => {
+    feedImg.alt = 'Camera feed unavailable — is web_video_server running?';
+  };
+
+  // ROS connection
+  const ros = new ROSLIB.Ros({ url: WS_URL });
+
+  ros.on('connection', () => {
+    document.getElementById('status-dot').classList.add('connected');
+    document.getElementById('status-text').textContent = 'CONNECTED';
+  });
+
+  ros.on('error', () => {
+    document.getElementById('status-dot').classList.remove('connected');
+    document.getElementById('status-text').textContent = 'ERROR';
+  });
+
+  ros.on('close', () => {
+    document.getElementById('status-dot').classList.remove('connected');
+    document.getElementById('status-text').textContent = 'DISCONNECTED';
+  });
+
+  // cmd_vel publisher
+  const cmdVel = new ROSLIB.Topic({
+    ros, name: '/cmd_vel',
+    messageType: 'geometry_msgs/Twist'
+  });
+
+  // Odometry subscriber
+  const odom = new ROSLIB.Topic({
+    ros, name: '/odom',
+    messageType: 'nav_msgs/Odometry'
+  });
+
+  odom.subscribe(msg => {
+    const p = msg.pose.pose.position;
+    const t = msg.twist.twist;
+    document.getElementById('telem-x').textContent  = p.x.toFixed(3) + ' m';
+    document.getElementById('telem-y').textContent  = p.y.toFixed(3) + ' m';
+    document.getElementById('telem-lv').textContent = t.linear.x.toFixed(3) + ' m/s';
+    document.getElementById('telem-av').textContent = t.angular.z.toFixed(3) + ' r/s';
+  });
+
+  // Drive function
+  let speed = 0.3;
+
+  document.getElementById('speed-slider').addEventListener('input', e => {
+    speed = parseFloat(e.target.value);
+    document.getElementById('speed-val').textContent = `Speed: ${speed.toFixed(2)} m/s`;
+  });
+
+  function drive(linear, angular) {
+    cmdVel.publish(new ROSLIB.Message({
+      linear:  { x: linear * speed, y: 0, z: 0 },
+      angular: { x: 0, y: 0, z: angular * speed * 2 }
+    }));
+  }
+
+  // D-pad buttons
+  document.querySelectorAll('.dpad-btn').forEach(btn => {
+    btn.addEventListener('mousedown', () => {
+      btn.classList.add('pressed');
+      drive(parseFloat(btn.dataset.l), parseFloat(btn.dataset.a));
+    });
+    btn.addEventListener('mouseup', () => {
+      btn.classList.remove('pressed');
+      if (btn.id !== 'btn-stop') drive(0, 0);
+    });
+  });
+
+  // Keyboard controls
+  const keyMap = {
+    'w': [1, 0], 's': [-1, 0],
+    'a': [0, 1], 'd': [0, -1],
+    ' ': [0, 0]
+  };
+
+  document.addEventListener('keydown', e => {
+    if (keyMap[e.key] !== undefined) {
+      e.preventDefault();
+      drive(...keyMap[e.key]);
+    }
+  });
+
+  document.addEventListener('keyup', e => {
+    if (e.key !== ' ' && keyMap[e.key] !== undefined) drive(0, 0);
+  });
+</script>
+</body>
+</html>
