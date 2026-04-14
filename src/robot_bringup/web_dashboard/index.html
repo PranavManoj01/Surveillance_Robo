@@ -230,8 +230,9 @@
 <footer>ROS 2 JAZZY — GAZEBO HARMONIC — SURVEILLANCE SIM v1.0</footer>
 
 <script>
-  const WS_URL = 'ws://localhost:9090';
-  const IMG_URL = 'http://localhost:8080/stream?topic=/camera/image_raw&type=ros_compressed';
+  const host   = window.location.hostname;
+  const WS_URL = `ws://${host}:9090`;
+  const IMG_URL = `http://${host}:8080/stream?topic=/camera/image_raw&type=ros_compressed`;
 
   // Camera feed via web_video_server
   const feedImg = document.getElementById('feed-img');

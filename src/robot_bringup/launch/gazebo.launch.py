@@ -25,7 +25,6 @@ def generate_launch_description():
         launch_arguments={'gz_args': world}.items()
     )
 
-    # RSP for RViz/TF — still uses xacro
     rsp = Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',
@@ -41,7 +40,9 @@ def generate_launch_description():
             '/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry',
             '/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model',
             '/camera/image_raw@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
             '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+            '/tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V',
         ],
         parameters=[{'use_sim_time': True}]
     )

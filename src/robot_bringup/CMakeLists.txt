@@ -3,7 +3,7 @@ project(robot_bringup)
 
 find_package(ament_cmake REQUIRED)
 
-install(DIRECTORY launch worlds web_dashboard
+install(DIRECTORY launch worlds web_dashboard config
   DESTINATION share/${PROJECT_NAME}
 )
 

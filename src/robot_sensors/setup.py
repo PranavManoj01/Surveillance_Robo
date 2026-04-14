@@ -15,11 +15,14 @@ setup(
     zip_safe=True,
     maintainer='you',
     maintainer_email='you@email.com',
-    description='Camera processing for surveillance robot',
+    description='Camera processing and patrol for surveillance robot',
     license='MIT',
     entry_points={
         'console_scripts': [
             'camera_processor = robot_sensors.camera_processor:main',
+            'patrol = robot_sensors.patrol:main',
+            'odom_tf = robot_sensors.odom_tf:main',
+            'scan_relay = robot_sensors.scan_relay:main',
         ],
     },
 )
