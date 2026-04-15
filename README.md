@@ -80,7 +80,30 @@ source install/setup.bash
 
 ---
 
-## Run
+## Multi-Device Setup
+
+This project supports running across two devices on the same network:
+- **Device 1 (Controller):** Runs Gazebo + all ROS2 nodes
+- **Device 2 (Viewer):** Visualizes camera feed, LIDAR, and optionally controls the robot
+
+See **[MULTI_DEVICE_SETUP.md](MULTI_DEVICE_SETUP.md)** for complete instructions.
+
+Quick start:
+```bash
+# Device 1 (WSL2)
+./device1_setup.sh
+source ~/device1_env.sh
+ros2 launch robot_bringup surveillance.launch.py
+
+# Device 2 (after editing device2_setup.sh with IPs)
+./device2_setup.sh
+source ~/device2_env.sh
+ros2 launch robot_bringup viewer.launch.py
+```
+
+---
+
+## Run (Single Device)
 
 ### Option A — Unified launch (recommended)
 

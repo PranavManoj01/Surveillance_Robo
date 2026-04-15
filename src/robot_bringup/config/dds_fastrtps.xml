@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  dds_fastrtps.xml
+  FastDDS profile for ROS 2 multi-device communication over a local network.
+
+  Usage:
+    export FASTRTPS_DEFAULT_PROFILES_FILE=/path/to/this/file
+    export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+    export ROS_DOMAIN_ID=42
+
+  IMPORTANT: Replace <DEVICE1_IP> with the actual WSL2 IP of Device 1.
+  Run on Device 1:  hostname -I | awk '{print $1}'
+-->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+
+  <participant profile_name="default_xrce_dds_participant" is_default_profile="true">
+    <rtps>
+      <!-- Fixed metatraffic unicast port (avoids multicast issues on WSL2) -->
+      <builtin>
+        <discovery_config>
+          <discoveryProtocol>SIMPLE</discoveryProtocol>
+          <use_SIMPLE_EndpointDiscoveryProtocol>true</use_SIMPLE_EndpointDiscoveryProtocol>
+          <use_MultilocationDiscoveryProtocol>false</use_MultilocationDiscoveryProtocol>
+          <EDP>SIMPLE</EDP>
+          <leaseDuration>
+            <sec>DURATION_INFINITY</sec>
+          </leaseDuration>
+        </discovery_config>
+
+        <!-- Disable multicast; use explicit unicast peer list -->
+        <metatrafficUnicastLocatorList>
+          <locator>
+            <udpv4>
+              <port>0</port>
+            </udpv4>
+          </locator>
+        </metatrafficUnicastLocatorList>
+
+        <!-- Add BOTH device IPs here so each machine can find the other -->
+        <initialPeersList>
+          <!-- Device 1 (WSL2 host) - replace with actual WSL2 IP -->
+          <locator>
+            <udpv4>
+              <address>DEVICE1_WSL_IP</address>
+              <port>7412</port>
+            </udpv4>
+          </locator>
+          <!-- Device 2 (viewer) - replace with actual IP -->
+          <locator>
+            <udpv4>
+              <address>DEVICE2_IP</address>
+              <port>7412</port>
+            </udpv4>
+          </locator>
+        </initialPeersList>
+      </builtin>
+
+      <!-- Increase buffer sizes for camera image transport -->
+      <sendBufferSize>4194304</sendBufferSize>
+      <receiveBufferSize>4194304</receiveBufferSize>
+    </rtps>
+  </participant>
+
+</profiles>

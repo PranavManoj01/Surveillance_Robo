@@ -1,0 +1,303 @@
+================================================================================
+  MULTI-DEVICE ARCHITECTURE DIAGRAM
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         DEVICE 1 (WSL2 - Controller)                        │
+│                         IP: 172.28.45.12 (example)                          │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                      │
+    ┌─────────────────────────────────┼─────────────────────────────────┐
+    │                                 │                                 │
+    │  ┌──────────────────┐    ┌──────────────┐    ┌────────────────┐ │
+    │  │  Gazebo Harmonic │    │   Nav2 Stack │    │  ROS2 Nodes    │ │
+    │  │                  │    │              │    │                │ │
+    │  │  • Physics       │    │  • AMCL      │    │  • odom_tf     │ │
+    │  │  • Rendering     │    │  • Planner   │    │  • scan_relay  │ │
+    │  │  • Sensors       │    │  • Controller│    │  • patrol      │ │
+    │  │  • Actuators     │    │  • Costmaps  │    │  • camera_proc │ │
+    │  └──────────────────┘    └──────────────┘    └────────────────┘ │
+    │           │                      │                     │          │
+    │           └──────────────────────┴─────────────────────┘          │
+    │                                  │                                │
+    │                        ┌─────────────────────┐                   │
+    │                        │  ros_gz_bridge      │                   │
+    │                        │  (Gazebo ↔ ROS2)    │                   │
+    │                        └─────────────────────┘                   │
+    │                                  │                                │
+    └──────────────────────────────────┼────────────────────────────────┘
+                                       │
+                         ┌─────────────┴─────────────┐
+                         │   ROS2 DDS Layer          │
+                         │   (FastRTPS)              │
+                         │                           │
+                         │   Published Topics:       │
+                         │   • /camera/image_raw     │
+                         │   • /odom                 │
+                         │   • /scan                 │
+                         │   • /scan_fixed           │
+                         │   • /tf                   │
+                         │   • /tf_static            │
+                         │                           │
+                         │   Subscribed Topics:      │
+                         │   • /cmd_vel              │
+                         └─────────────┬─────────────┘
+                                       │
+                                       │
+                    ╔══════════════════╧══════════════════╗
+                    ║   NETWORK TRANSPORT (UDP)           ║
+                    ║                                     ║
+                    ║   Protocol: DDS (FastRTPS)          ║
+                    ║   Mode: Unicast peer-to-peer        ║
+                    ║   Ports: 7400-7900                  ║
+                    ║   Discovery: Simple (SDP)           ║
+                    ║   Domain ID: 42                     ║
+                    ║                                     ║
+                    ║   Same WiFi/LAN Network             ║
+                    ║   No cloud, no broker               ║
+                    ╚══════════════════╤══════════════════╝
+                                       │
+                         ┌─────────────┴─────────────┐
+                         │   ROS2 DDS Layer          │
+                         │   (FastRTPS)              │
+                         │                           │
+                         │   Subscribed Topics:      │
+                         │   • /camera/image_raw     │
+                         │   • /odom                 │
+                         │   • /scan                 │
+                         │   • /scan_fixed           │
+                         │   • /tf                   │
+                         │   • /tf_static            │
+                         │                           │
+                         │   Published Topics:       │
+                         │   • /cmd_vel              │
+                         └─────────────┬─────────────┘
+                                       │
+    ┌──────────────────────────────────┼────────────────────────────────┐
+    │                                  │                                │
+    │                        ┌─────────────────────┐                   │
+    │                        │  ROS2 Client Nodes  │                   │
+    │                        └─────────────────────┘                   │
+    │                                  │                                │
+    │           ┌──────────────────────┴─────────────────────┐         │
+    │           │                      │                      │         │
+    │  ┌────────────────┐    ┌────────────────┐    ┌────────────────┐ │
+    │  │     RViz2      │    │ rqt_image_view │    │  teleop_twist  │ │
+    │  │                │    │                │    │   _keyboard    │ │
+    │  │  • 3D View     │    │  • Camera      │    │                │ │
+    │  │  • Robot Model │    │    Display     │    │  • Control     │ │
+    │  │  • LIDAR       │    │  • Real-time   │    │    Robot       │ │
+    │  │  • Map         │    │    Streaming   │    │  • Send        │ │
+    │  │  • TF Tree     │    │                │    │    /cmd_vel    │ │
+    │  └────────────────┘    └────────────────┘    └────────────────┘ │
+    │                                                                   │
+┌───┴───────────────────────────────────────────────────────────────────────┐
+│                         DEVICE 2 (Viewer)                                 │
+│                         IP: 192.168.1.105 (example)                       │
+└───────────────────────────────────────────────────────────────────────────┘
+
+
+================================================================================
+  DATA FLOW DIAGRAM
+================================================================================
+
+SENSOR DATA FLOW (Device 1 → Device 2):
+
+  Gazebo Sensors
+       │
+       ├─→ Camera → /camera/image_raw ──┐
+       ├─→ LIDAR  → /scan ──────────────┤
+       └─→ IMU    → /odom ───────────────┤
+                                         │
+                                    DDS Network
+                                         │
+                                         ├─→ RViz2 (3D visualization)
+                                         ├─→ rqt_image_view (camera)
+                                         └─→ Topic subscribers
+
+
+CONTROL DATA FLOW (Device 2 → Device 1):
+
+  Keyboard Input (Device 2)
+       │
+       └─→ teleop_twist_keyboard
+                │
+                └─→ /cmd_vel ──→ DDS Network ──→ Nav2 Controller
+                                                       │
+                                                       └─→ Gazebo Robot
+
+
+TRANSFORM DATA FLOW (Bidirectional):
+
+  Device 1: odom_tf → /tf → DDS Network → Device 2: RViz2
+  Device 1: URDF → /tf_static → DDS Network → Device 2: RViz2
+
+
+================================================================================
+  NETWORK CONFIGURATION
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              WiFi Router / LAN                              │
+│                         (e.g., 192.168.1.1)                                 │
+└────────────────┬────────────────────────────────────┬───────────────────────┘
+                 │                                    │
+    ┌────────────┴────────────┐          ┌───────────┴────────────┐
+    │   Device 1 (WSL2)       │          │   Device 2             │
+    │   IP: 172.28.45.12      │          │   IP: 192.168.1.105    │
+    │   (WSL2 internal)       │          │   (LAN IP)             │
+    │                         │          │                        │
+    │   Windows Host:         │          │   Direct LAN           │
+    │   IP: 192.168.1.100     │          │   connection           │
+    │   (LAN IP)              │          │                        │
+    │                         │          │                        │
+    │   Firewall: OPEN        │          │   Firewall: OPEN       │
+    │   UDP 7400-7900         │          │   UDP 7400-7900        │
+    └─────────────────────────┘          └────────────────────────┘
+
+Note: Device 1 uses WSL2 IP for DDS, but Windows host IP for LAN routing.
+      Windows firewall must allow UDP traffic to WSL2.
+
+
+================================================================================
+  DDS DISCOVERY PROCESS
+================================================================================
+
+Step 1: Device 1 starts
+   │
+   ├─→ Reads ~/fastdds_lan.xml
+   ├─→ Sees peer list: [172.28.45.12, 192.168.1.105]
+   ├─→ Binds to UDP port 7412
+   └─→ Sends discovery packets to both IPs
+
+Step 2: Device 2 starts (10-15 seconds later)
+   │
+   ├─→ Reads ~/fastdds_lan.xml
+   ├─→ Sees peer list: [172.28.45.12, 192.168.1.105]
+   ├─→ Binds to UDP port 7412
+   └─→ Sends discovery packets to both IPs
+
+Step 3: Discovery handshake
+   │
+   ├─→ Device 1 receives discovery from Device 2
+   ├─→ Device 2 receives discovery from Device 1
+   ├─→ Both exchange participant information
+   ├─→ Both exchange endpoint (topic) information
+   └─→ Connection established!
+
+Step 4: Data exchange
+   │
+   ├─→ Device 1 publishes to /camera/image_raw
+   ├─→ DDS sends data to Device 2 on dynamic UDP port
+   ├─→ Device 2 receives and displays in RViz
+   └─→ Bidirectional communication active
+
+
+================================================================================
+  PORT USAGE
+================================================================================
+
+Port Range    Purpose                      Direction
+─────────────────────────────────────────────────────────────────────────────
+7412          DDS Discovery (fixed)        Bidirectional
+7400-7500     DDS Discovery (dynamic)      Bidirectional
+7600-7900     DDS Data Transfer            Bidirectional
+              (camera, LIDAR, etc.)
+
+All ports use UDP protocol.
+Windows firewall must allow these ports for WSL2 communication.
+
+
+================================================================================
+  FILE LOCATIONS
+================================================================================
+
+Device 1 (WSL2):
+  ~/device1_env.sh              - Environment variables
+  ~/fastdds_lan.xml             - DDS configuration (auto-generated)
+  ~/mar_project/Surveillance_Robo/  - Workspace
+
+Device 2:
+  ~/device2_env.sh              - Environment variables
+  ~/fastdds_lan.xml             - DDS configuration (auto-generated)
+  (No workspace needed)         - Only ROS2 Desktop packages
+
+
+================================================================================
+  ENVIRONMENT VARIABLES
+================================================================================
+
+Both Devices:
+  ROS_DOMAIN_ID=42                              # Isolate from other ROS2 systems
+  RMW_IMPLEMENTATION=rmw_fastrtps_cpp           # Use FastRTPS DDS
+  FASTRTPS_DEFAULT_PROFILES_FILE=~/fastdds_lan.xml  # DDS config
+  ROS_DISABLE_LOANED_MESSAGES=1                 # Image transport compatibility
+
+Device 1 Only:
+  ROS_IP=172.28.45.12                           # WSL2 IP
+  ROS_HOSTNAME=172.28.45.12                     # WSL2 hostname
+
+Device 2 Only:
+  ROS_IP=192.168.1.105                          # Device 2 IP
+  ROS_HOSTNAME=192.168.1.105                    # Device 2 hostname
+
+
+================================================================================
+  LAUNCH SEQUENCE
+================================================================================
+
+Device 1:
+  t=0s    Launch surveillance.launch.py
+  t=0s    ├─→ Start Gazebo Harmonic
+  t=5s    ├─→ Start odom_tf + scan_relay
+  t=15s   ├─→ Start Nav2 stack
+  t=50s   └─→ Start patrol node
+
+Device 2 (start after Device 1 reaches t=30s):
+  t=0s    Source environment
+  t=5s    Verify topics visible
+  t=10s   Launch viewer.launch.py
+  t=10s   ├─→ Start RViz2
+  t=10s   └─→ (Optional) Start teleop
+
+
+================================================================================
+  BANDWIDTH USAGE
+================================================================================
+
+Topic                 Rate      Size/msg    Bandwidth
+─────────────────────────────────────────────────────────────────────────────
+/camera/image_raw     30 Hz     ~200 KB     ~6 Mbps
+/scan                 10 Hz     ~4 KB       ~0.3 Mbps
+/odom                 50 Hz     ~200 B      ~0.08 Mbps
+/tf                   50 Hz     ~500 B      ~0.2 Mbps
+/cmd_vel              10 Hz     ~50 B       ~0.004 Mbps
+                                            ─────────
+                                Total:      ~6.6 Mbps
+
+Recommendation: Use 5GHz WiFi (up to 866 Mbps) or wired Ethernet (100+ Mbps)
+
+
+================================================================================
+  SECURITY CONSIDERATIONS
+================================================================================
+
+✓ Communication is on local network only (no internet exposure)
+✓ DDS uses explicit peer list (no promiscuous discovery)
+✓ Domain ID 42 isolates from other ROS2 systems
+✓ Firewall rules limit to specific UDP port range
+✓ No authentication (suitable for trusted local network)
+
+For production/public networks, consider:
+  - DDS Security (SROS2)
+  - VPN tunnel between devices
+  - Network segmentation
+  - Encrypted WiFi (WPA3)
+
+
+================================================================================
+
+This architecture provides real-time, low-latency communication between
+devices without requiring cloud services or external infrastructure.
+
+================================================================================

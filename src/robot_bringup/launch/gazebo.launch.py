@@ -9,11 +9,12 @@ from launch.substitutions import Command
 def generate_launch_description():
     robot_desc_pkg = get_package_share_directory('robot_description')
     bringup_pkg    = get_package_share_directory('robot_bringup')
-
-    urdf  = os.path.join(robot_desc_pkg, 'urdf', 'surveillance_robot.urdf.xacro')
     world = os.path.join(bringup_pkg, 'worlds', 'surveillance_world.sdf')
+    
 
-    robot_description = Command(['xacro ', urdf])
+    urdf = os.path.join(robot_desc_pkg, 'urdf', 'surveillance_robot.urdf.xacro')
+
+    robot_description = Command(['xacro "', urdf, '"'])
 
     gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([
@@ -22,7 +23,7 @@ def generate_launch_description():
                 'launch', 'gz_sim.launch.py'
             )
         ]),
-        launch_arguments={'gz_args': world}.items()
+        launch_arguments={'gz_args': f'"{world}"'}.items()
     )
 
     rsp = Node(
@@ -36,14 +37,14 @@ def generate_launch_description():
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=[
-            '/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist',
-            '/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry',
-            '/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model',
-            '/camera/image_raw@sensor_msgs/msg/Image[gz.msgs.Image',
-            '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
-            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
-            '/tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V',
-        ],
+    '/cmd_vel@geometry_msgs/msg/Twist[gz.msgs.Twist',
+    '/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry',
+    '/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model',
+    '/camera/image_raw@sensor_msgs/msg/Image[gz.msgs.Image',
+    '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
+    '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+    '/tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V',
+],
         parameters=[{'use_sim_time': True}]
     )
 
